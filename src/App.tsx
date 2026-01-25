@@ -1,87 +1,76 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
-import type { Job } from './types'
-import { groupJobsByOrigin } from './utils'
-
-// Mock Data
-const MOCK_JOBS: Job[] = [
-  {
-    id: '1',
-    title: 'Senior Frontend Engineer',
-    company: 'TechCorp',
-    origin: 'LinkedIn',
-    url: 'https://linkedin.com/jobs/123',
-    dateAdded: '2023-10-01'
-  },
-  {
-    id: '2',
-    title: 'Video Editor for Channel',
-    company: 'CoolCreator',
-    origin: 'Youtube',
-    url: 'https://youtube.com/post/123',
-    dateAdded: '2023-10-02'
-  },
-  {
-    id: '3',
-    title: 'React Developer',
-    company: 'WebSolutions',
-    origin: 'Indeed',
-    url: 'https://indeed.com/viewjob?jk=123',
-    dateAdded: '2023-10-03'
-  },
-  {
-    id: '4',
-    title: 'Thumbnail Designer',
-    company: 'GamingStar',
-    origin: 'Youtube',
-    url: 'https://youtube.com/community/123',
-    dateAdded: '2023-10-04'
-  },
-  {
-    id: '5',
-    title: 'Full Stack Engineer',
-    company: 'StartupX',
-    origin: 'LinkedIn',
-    url: 'https://linkedin.com/jobs/456',
-    dateAdded: '2023-10-05'
-  }
-];
+import type { GroupedTabs } from './types'
+import { getOpenTabs, groupTabsByOrigin, createTabGroup } from './utils'
 
 function App() {
-  const [jobs] = useState<Job[]>(MOCK_JOBS);
+  const [groupedTabs, setGroupedTabs] = useState<GroupedTabs>({});
+  
+  const loadTabs = async () => {
+    const tabs = await getOpenTabs();
+    const groups = groupTabsByOrigin(tabs);
+    // Filter out groups with only 1 tab if desired, or keep all.
+    // Let's keep specific filtering logic: Only show groups with >= 1 tab (which is all of them)
+    setGroupedTabs(groups);
+  };
 
-  const groupedJobs = useMemo(() => groupJobsByOrigin(jobs), [jobs]);
+  useEffect(() => {
+    loadTabs();
+  }, []);
+
+  const handleGroup = async (origin: string, tabs: chrome.tabs.Tab[]) => {
+    const tabIds = tabs.map(t => t.id).filter((id): id is number => id !== undefined);
+    if (tabIds.length > 0) {
+      await createTabGroup(origin, tabIds);
+      // Reload tabs to reflect changes (though extension popup might close on interaction sometimes)
+      loadTabs(); 
+    }
+  };
+
+  const hasGroups = Object.keys(groupedTabs).length > 0;
 
   return (
     <div className="app-container">
       <header className="header">
-        <div className="logo">ARRAY</div>
-        <div style={{ fontSize: '0.9rem', color: '#94A3B8' }}>Job Organizer</div>
+        <div className="logo-container">
+           {/* Using logo.png from public dir */}
+          <img src="logo.png" alt="Array Logo" className="logo-img" />
+          <div className="logo-text">ARRAY</div>
+        </div>
+        <div className="subtitle">Tab Organizer</div>
       </header>
 
-      <div className="groups-container">
-        {Object.keys(groupedJobs).map(origin => (
-          <div key={origin} className="group-section">
-            <div className="group-header">
-              <span className="group-title">{origin}</span>
-              <span className="job-count">{groupedJobs[origin].length}</span>
-            </div>
-            <ul className="job-list">
-              {groupedJobs[origin].map(job => (
-                <li key={job.id} className="job-item">
-                  <div>
-                    <div className="job-title">{job.title}</div>
-                    <div className="job-company">{job.company}</div>
-                  </div>
-                  <a href={job.url} target="_blank" rel="noopener noreferrer" className="job-link">
-                    Apply
-                  </a>
-                </li>
-              ))}
-            </ul>
+      <main className="main-content">
+        {!hasGroups && (
+          <div className="empty-state">
+            <p>No tabs found to group.</p>
           </div>
-        ))}
-      </div>
+        )}
+
+        {hasGroups && (
+          <div className="section-container">
+            <h2 className="section-title">Can be grouped</h2>
+            
+            <div className="groups-list">
+              {Object.entries(groupedTabs).map(([origin, tabs]) => (
+                <div key={origin} className="group-card">
+                  <div className="group-info">
+                    <span className="group-name">{origin}</span>
+                    <span className="tab-count">{tabs.length} Tabs</span>
+                  </div>
+                  
+                  <button 
+                    className="group-button"
+                    onClick={() => handleGroup(origin, tabs)}
+                  >
+                    Group
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   )
 }

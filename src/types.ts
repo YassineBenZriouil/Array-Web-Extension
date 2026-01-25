@@ -1,12 +1,8 @@
-export interface Job {
-  id: string;
-  title: string;
-  company: string;
-  origin: string; // e.g., 'Youtube', 'LinkedIn', 'Indeed'
-  url: string;
-  dateAdded: string;
+export interface TabGroupData {
+  origin: string;
+  tabs: chrome.tabs.Tab[];
 }
 
-export interface GroupedJobs {
-  [origin: string]: Job[];
+export interface GroupedTabs {
+  [origin: string]: chrome.tabs.Tab[];
 }

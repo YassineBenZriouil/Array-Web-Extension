@@ -32,3 +32,27 @@ button {
   border: none;
   font-family: inherit;
 }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--primary-base);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--border-stroke);
+  border-radius: 4px;
+  border: 2px solid var(--primary-base); /* Creates padding effect */
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--secondary-accent);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--primary-base);
+}

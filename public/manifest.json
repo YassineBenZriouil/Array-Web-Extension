@@ -1,14 +1,26 @@
 {
   "manifest_version": 3,
-  "name": "Array - Job Grouper",
+  "name": "Array - Tab Grouper",
   "version": "1.0.0",
-  "description": "Groups jobs based on their origin.",
+  "description": "Groups tabs based on their origin.",
   "action": {
     "default_popup": "index.html",
-    "default_title": "Array"
+    "default_title": "Array",
+    "default_icon": {
+      "16": "logo.png",
+      "48": "logo.png",
+      "128": "logo.png"
+    }
+  },
+  "icons": {
+    "16": "logo.png",
+    "48": "logo.png",
+    "128": "logo.png"
   },
   "permissions": [
     "storage",
-    "activeTab"
+    "activeTab",
+    "tabs",
+    "tabGroups"
   ]
 }

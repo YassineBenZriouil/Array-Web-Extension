@@ -3,6 +3,9 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  min-width: 350px;
+  background-color: var(--primary-base);
+  color: var(--text-neutral);
 }
 
 .header {
@@ -13,8 +16,19 @@
   padding-bottom: 1rem;
 }
 
-.logo {
-  font-size: 1.5rem;
+.logo-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logo-img {
+  width: 24px;
+  height: 24px;
+}
+
+.logo-text {
+  font-size: 1.25rem;
   font-weight: 700;
   background: linear-gradient(135deg, var(--action-accent), var(--secondary-accent));
   -webkit-background-clip: text;
@@ -22,94 +36,78 @@
   -webkit-text-fill-color: transparent;
 }
 
-.groups-container {
+.subtitle {
+  font-size: 0.8rem;
+  color: #94A3B8;
+}
+
+.section-title {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: #94A3B8;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.75rem;
+}
+
+.groups-list {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 0.75rem;
 }
 
-.group-section {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-stroke);
-  border-radius: 12px;
-  overflow: hidden;
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-
-.group-section:hover {
-  border-color: var(--secondary-accent);
-}
-
-.group-header {
-  padding: 0.75rem 1rem;
-  background: rgba(15, 23, 42, 0.5);
-  border-bottom: 1px solid var(--border-stroke);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.group-title {
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--action-accent);
-}
-
-.job-count {
-  font-size: 0.75rem;
-  background: var(--border-stroke);
-  padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  color: var(--text-neutral);
-}
-
-.job-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.job-item {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid rgba(51, 65, 85, 0.3);
-  transition: background 0.2s;
+.group-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-stroke);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  transition: border-color 0.2s;
 }
 
-.job-item:last-child {
-  border-bottom: none;
+.group-card:hover {
+  border-color: var(--secondary-accent);
 }
 
-.job-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+.group-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
-.job-title {
-  font-weight: 500;
-  font-size: 0.95rem;
-  margin-bottom: 0.25rem;
+.group-name {
+  font-weight: 600;
+  color: var(--text-neutral);
 }
 
-.job-company {
-  font-size: 0.8rem;
-  color: #94A3B8; /* Slate 400 */
+.tab-count {
+  font-size: 0.75rem;
+  color: #94A3B8;
 }
 
-.job-link {
-  color: var(--secondary-accent);
-  text-decoration: none;
-  font-size: 0.8rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--secondary-accent);
-  border-radius: 6px;
-  transition: all 0.2s;
-}
-
-.job-link:hover {
-  background: var(--secondary-accent);
+.group-button {
+  background: linear-gradient(135deg, var(--action-accent), var(--secondary-accent));
   color: white;
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: transform 0.1s;
+}
+
+.group-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
+
+.group-button:active {
+  transform: translateY(0);
+}
+
+.empty-state {
+  text-align: center;
+  color: #94A3B8;
+  padding: 2rem;
+  font-style: italic;
 }
