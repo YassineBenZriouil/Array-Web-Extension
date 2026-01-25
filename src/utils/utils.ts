@@ -1,4 +1,4 @@
-import type { GroupedTabs } from './types';
+import type { GroupedTabs } from '../types';
 
 // Extract domain name (e.g., "youtube" from "www.youtube.com")
 const getDomainFromUrl = (url: string): string => {
@@ -49,4 +49,14 @@ export const createTabGroup = async (name: string, tabIds: number[]) => {
 
   const groupId = await chrome.tabs.group({ tabIds });
   await chrome.tabGroups.update(groupId, { title: name, collapsed: false });
+};
+
+export const ungroupTabs = async (tabIds: number[]) => {
+  if (typeof chrome === 'undefined' || !chrome.tabs) return;
+  try {
+    // ungroup accepts an integer or array of integers
+    await chrome.tabs.ungroup(tabIds);
+  } catch (e) {
+    console.error("Failed to ungroup tabs", e);
+  }
 };

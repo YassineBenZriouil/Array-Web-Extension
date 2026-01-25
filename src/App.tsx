@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import ConfirmationPopup from './components/ConformationPopUp/ConfirmationPopup'
 import type { GroupedTabs } from './types'
-import { getOpenTabs, groupTabsByOrigin, createTabGroup } from './utils'
+import { getOpenTabs, groupTabsByOrigin, createTabGroup, ungroupTabs } from './utils/utils'
 
 function App() {
   const [groupedTabs, setGroupedTabs] = useState<GroupedTabs>({});
+  const [lastGroupedTabIds, setLastGroupedTabIds] = useState<number[] | null>(null);
+  const [confirmingGroup, setConfirmingGroup] = useState<{ origin: string, tabs: chrome.tabs.Tab[] } | null>(null);
+  const [confirmingGroupAll, setConfirmingGroupAll] = useState<boolean>(false);
+
   
   const loadTabs = async () => {
     const tabs = await getOpenTabs();
@@ -18,25 +23,60 @@ function App() {
     loadTabs();
   }, []);
 
-  const handleGroup = async (origin: string, tabs: chrome.tabs.Tab[]) => {
-    const tabIds = tabs.map(t => t.id).filter((id): id is number => id !== undefined);
-    if (tabIds.length > 0) {
-      await createTabGroup(origin, tabIds);
-      // Reload tabs to reflect changes (though extension popup might close on interaction sometimes)
-      loadTabs(); 
-    }
+  const handleGroupClick = (origin: string, tabs: chrome.tabs.Tab[]) => {
+    setConfirmingGroup({ origin, tabs });
   };
 
-  const handleGroupAll = async () => {
+  const handleConfirmGroup = async (name: string) => {
+    if (!confirmingGroup) return;
+
+    const { tabs } = confirmingGroup;
+    const tabIds = tabs.map(t => t.id).filter((id): id is number => id !== undefined);
+    
+    if (tabIds.length > 0) {
+      await createTabGroup(name, tabIds);
+      setLastGroupedTabIds(tabIds);
+      loadTabs(); 
+    }
+    setConfirmingGroup(null);
+  };
+
+  const handleCancelGroup = () => {
+    setConfirmingGroup(null);
+  };
+
+  const handleGroupAllClick = () => {
+    setConfirmingGroupAll(true);
+  };
+
+  const handleConfirmGroupAll = async () => {
+    let allTabIds: number[] = [];
     const promises = Object.entries(groupedTabs).map(async ([origin, tabs]) => {
       const tabIds = tabs.map(t => t.id).filter((id): id is number => id !== undefined);
       if (tabIds.length > 0) {
+        allTabIds = [...allTabIds, ...tabIds];
         await createTabGroup(origin, tabIds);
       }
     });
 
     await Promise.all(promises);
+    if (allTabIds.length > 0) {
+      setLastGroupedTabIds(allTabIds);
+    }
     loadTabs();
+    setConfirmingGroupAll(false);
+  };
+
+  const handleCancelGroupAll = () => {
+    setConfirmingGroupAll(false);
+  };
+
+  const handleUndo = async () => {
+    if (lastGroupedTabIds && lastGroupedTabIds.length > 0) {
+      await ungroupTabs(lastGroupedTabIds);
+      setLastGroupedTabIds(null);
+      loadTabs();
+    }
   };
 
   const hasGroups = Object.keys(groupedTabs).length > 0;
@@ -63,12 +103,23 @@ function App() {
           <div className="section-container">
             <h2 className="section-title">Can be grouped</h2>
             
-            <button 
-              className="group-all-button"
-              onClick={handleGroupAll}
-            >
-              Group All
-            </button>
+            <div className="action-buttons">
+              <button 
+                className="group-all-button"
+                onClick={handleGroupAllClick}
+              >
+                Group All
+              </button>
+              
+              {lastGroupedTabIds && (
+                <button 
+                  className="undo-button"
+                  onClick={handleUndo}
+                >
+                  Undo Last Group
+                </button>
+              )}
+            </div>
 
             <div className="groups-list">
               {Object.entries(groupedTabs).map(([origin, tabs]) => (
@@ -80,7 +131,7 @@ function App() {
                   
                   <button 
                     className="group-button"
-                    onClick={() => handleGroup(origin, tabs)}
+                    onClick={() => handleGroupClick(origin, tabs)}
                   >
                     Group
                   </button>
@@ -88,6 +139,22 @@ function App() {
               ))}
             </div>
           </div>
+        )}
+        {confirmingGroup && (
+          <ConfirmationPopup
+            defaultName={confirmingGroup.origin}
+            onConfirm={handleConfirmGroup}
+            onCancel={handleCancelGroup}
+          />
+        )}
+        {confirmingGroupAll && (
+          <ConfirmationPopup
+            onConfirm={handleConfirmGroupAll}
+            onCancel={handleCancelGroupAll}
+            showInput={false}
+            title="Group All Tabs?"
+            subtitle="Are you sure you want to group all tabs by their origin?"
+          />
         )}
       </main>
     </div>

@@ -122,7 +122,6 @@
   font-weight: 700;
   border: none;
   cursor: pointer;
-  margin-bottom: 1rem;
   transition: transform 0.1s, filter 0.2s;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -136,3 +135,29 @@
 .group-all-button:active {
   transform: translateY(0);
 }
+
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  align-items: center;
+}
+
+.undo-button {
+  background: rgba(255, 255, 255, 0.05); /* Slight background to be clickable */
+  color: #94A3B8;
+  border: 1px solid transparent;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  width: auto;
+  transition: all 0.2s;
+}
+
+.undo-button:hover {
+  color: var(--text-neutral);
+  background: rgba(255, 255, 255, 0.1);
+}
+
