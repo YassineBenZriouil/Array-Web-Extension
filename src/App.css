@@ -111,3 +111,28 @@
   padding: 2rem;
   font-style: italic;
 }
+
+.group-all-button {
+  width: 100%;
+  background: linear-gradient(135deg, var(--action-accent), var(--secondary-accent));
+  color: white;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  margin-bottom: 1rem;
+  transition: transform 0.1s, filter 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.group-all-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
+
+.group-all-button:active {
+  transform: translateY(0);
+}

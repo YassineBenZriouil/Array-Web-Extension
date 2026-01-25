@@ -27,6 +27,18 @@ function App() {
     }
   };
 
+  const handleGroupAll = async () => {
+    const promises = Object.entries(groupedTabs).map(async ([origin, tabs]) => {
+      const tabIds = tabs.map(t => t.id).filter((id): id is number => id !== undefined);
+      if (tabIds.length > 0) {
+        await createTabGroup(origin, tabIds);
+      }
+    });
+
+    await Promise.all(promises);
+    loadTabs();
+  };
+
   const hasGroups = Object.keys(groupedTabs).length > 0;
 
   return (
@@ -51,6 +63,13 @@ function App() {
           <div className="section-container">
             <h2 className="section-title">Can be grouped</h2>
             
+            <button 
+              className="group-all-button"
+              onClick={handleGroupAll}
+            >
+              Group All
+            </button>
+
             <div className="groups-list">
               {Object.entries(groupedTabs).map(([origin, tabs]) => (
                 <div key={origin} className="group-card">
