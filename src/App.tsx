@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import './App.css'
-import { Job } from './types'
+import type { Job } from './types'
 import { groupJobsByOrigin } from './utils'
 
 // Mock Data
