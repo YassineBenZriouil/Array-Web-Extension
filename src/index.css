@@ -1,0 +1,34 @@
+:root {
+  --primary-base: #0F172A;
+  --action-accent: #00D2FF;
+  --secondary-accent: #6366F1;
+  --text-neutral: #F8FAFC;
+  --border-stroke: #334155;
+  
+  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--primary-base);
+  color: var(--text-neutral);
+  font-family: var(--font-family);
+  min-width: 400px; /* Standard width for extension popup */
+  min-height: 600px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  margin: 0;
+  font-weight: 600;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}

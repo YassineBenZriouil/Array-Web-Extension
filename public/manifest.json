@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Array - Job Grouper",
+  "version": "1.0.0",
+  "description": "Groups jobs based on their origin.",
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "Array"
+  },
+  "permissions": [
+    "storage",
+    "activeTab"
+  ]
+}
