@@ -93,6 +93,42 @@
   filter: brightness(1.1);
 }
 
+.popup-tab-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 1px solid var(--border-stroke);
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+.popup-tab-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-neutral);
+  cursor: pointer;
+  padding: 0.15rem 0;
+}
+
+.popup-tab-favicon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.popup-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Array - Tab Grouper",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Groups tabs based on their origin.",
   "action": {
     "default_popup": "index.html",
@@ -17,10 +17,27 @@
     "48": "logo.png",
     "128": "logo.png"
   },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "options_page": "options.html",
+  "commands": {
+    "group-all": {
+      "suggested_key": { "default": "Ctrl+Shift+G", "mac": "Command+Shift+G" },
+      "description": "Group all tabs by origin in the current window"
+    },
+    "undo-last": {
+      "suggested_key": { "default": "Ctrl+Shift+U", "mac": "Command+Shift+U" },
+      "description": "Undo the last grouping action"
+    }
+  },
   "permissions": [
     "storage",
-    "activeTab",
     "tabs",
-    "tabGroups"
+    "tabGroups",
+    "contextMenus",
+    "alarms",
+    "bookmarks"
   ]
 }
