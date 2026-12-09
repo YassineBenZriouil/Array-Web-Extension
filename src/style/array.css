@@ -1,0 +1,50 @@
+/* Array extension tokens for the YBZ Design System (prefix --array-*).
+ * The shared tokens in ybz-tokens.css stay untouched; this file only adds what Array needs.
+ *
+ * Chrome tab-group colours are data, not decoration: they identify a group's real colour
+ * in Chrome's tab strip. Use them only for the small swatch / dot next to a group or rule,
+ * never for text, buttons, borders or backgrounds. Values are the ones Array already
+ * used for its swatches (Chrome's tab-group palette), identical in both themes. */
+:root {
+  --array-group-grey:   #9aa0a6;
+  --array-group-blue:   #4285f4;
+  --array-group-red:    #ea4335;
+  --array-group-yellow: #fbbc04;
+  --array-group-green:  #34a853;
+  --array-group-pink:   #ff6dc4;
+  --array-group-purple: #a142f4;
+  --array-group-cyan:   #24c1e0;
+  --array-group-orange: #fa903e;
+
+  /* Swatch sizes: the dot in a list row and the picker swatch in an expanded group */
+  --array-swatch-dot: 8px;
+  --array-swatch-pick: 20px;
+
+  /* Popup frame: Chrome caps an action popup at 800 x 600 */
+  --array-popup-width: 380px;
+  --array-popup-max-height: 600px;
+
+  /* Split-flap tab counter in the popup header (React Bits SplitFlapText) */
+  --array-flap-size: 2.5rem;
+
+  color-scheme: dark;
+}
+
+:root.light {
+  color-scheme: light;
+}
+
+/* TabCounter wrapper fixes for the vendored SplitFlapText (kept out of the vendored file):
+ * proportional-width tiles for the system digits, and the split line in the page colour. */
+.array-flap .split-flap-text__tile {
+  width: 0.62em;
+  height: 1.1em;
+}
+
+.array-flap-static {
+  font-family: var(--ybz-font-family-digit);
+  font-size: var(--array-flap-size);
+  font-weight: var(--ybz-font-weight-bold);
+  letter-spacing: var(--ybz-tracking-display);
+  line-height: 1;
+}

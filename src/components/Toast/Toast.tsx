@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import './Toast.css';
+import { useEffect, useRef } from 'react';
 
 interface ToastProps {
   message: string;
@@ -9,18 +8,33 @@ interface ToastProps {
   durationMs?: number;
 }
 
-const Toast: React.FC<ToastProps> = ({ message, actionLabel, onAction, onDismiss, durationMs = 5000 }) => {
+/** YBZ toast: a card at the bottom of the view, one optional text action, gone after 5s. */
+const Toast = ({ message, actionLabel, onAction, onDismiss, durationMs = 5000 }: ToastProps) => {
+  // Keep the latest callback without restarting the timer on every parent render.
+  const dismissRef = useRef(onDismiss);
   useEffect(() => {
-    const timer = setTimeout(onDismiss, durationMs);
-    return () => clearTimeout(timer);
-  }, [onDismiss, durationMs]);
+    dismissRef.current = onDismiss;
+  }, [onDismiss]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      dismissRef.current();
+    }, durationMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [message, durationMs]);
 
   return (
-    <div className="toast" role="status">
-      <span className="toast-message">{message}</span>
+    <div
+      role="status"
+      className="fixed inset-x-3 bottom-3 z-(--ybz-z-sheet) flex items-center gap-3 rounded-control border border-border-input bg-surface-card py-2 pl-4 pr-2"
+    >
+      <span className="min-w-0 flex-1 truncate text-body text-text-primary">{message}</span>
       {actionLabel && onAction && (
         <button
-          className="toast-action"
+          type="button"
+          className="btn-ghost btn-sm"
           onClick={() => {
             onAction();
             onDismiss();

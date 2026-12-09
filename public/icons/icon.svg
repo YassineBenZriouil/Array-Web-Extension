@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Array mark, YBZ Design System: black tile, white outline grid, one tab "grouped" (filled). -->
+  <rect width="128" height="128" rx="28" fill="#000000"/>
+  <rect x="0.5" y="0.5" width="127" height="127" rx="27.5" fill="none" stroke="#2a2a2a"/>
+  <g fill="none" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">
+    <rect x="28" y="28" width="30" height="30" rx="7" fill="#ffffff"/>
+    <rect x="70" y="28" width="30" height="30" rx="7"/>
+    <rect x="28" y="70" width="30" height="30" rx="7"/>
+    <rect x="70" y="70" width="30" height="30" rx="7"/>
+  </g>
+</svg>

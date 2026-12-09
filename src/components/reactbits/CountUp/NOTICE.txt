@@ -1,0 +1,6 @@
+CountUp is from React Bits (https://reactbits.dev) by David Haz.
+Source: https://github.com/DavidHDev/react-bits/tree/main/src/ts-tailwind/TextAnimations/CountUp (commit c58b18c)
+Licence: MIT + Commons Clause License Condition v1.0, Copyright (c) 2026 David Haz.
+The component may be used as part of an application, website or product. It may not be
+sold, sublicensed or redistributed on its own, alone, in a bundle or as a ported version.
+Full text: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md

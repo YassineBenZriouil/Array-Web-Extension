@@ -1,71 +1,292 @@
-:root,
-:root[data-theme='dark'] {
-  --primary-base: #0F172A;
-  --action-accent: #00D2FF;
-  --secondary-accent: #6366F1;
-  --text-neutral: #F8FAFC;
-  --border-stroke: #334155;
-  --muted-text: #94A3B8;
-  --surface-raised: rgba(255, 255, 255, 0.03);
+/* Array UI: Tailwind v4 on the YBZ Design System.
+ * ybz-tokens.css and ybz-theme.css are copied unchanged from YBZ-Design-System/dist;
+ * Array's own additions live in array.css (--array-*). */
+@import 'tailwindcss';
 
-  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+/* Drop Tailwind's default palette so only YBZ roles (and nothing raw) exist as colours. */
+@theme {
+  --color-*: initial;
 }
 
-:root[data-theme='light'] {
-  --primary-base: #F8FAFC;
-  --action-accent: #0891B2;
-  --secondary-accent: #4F46E5;
-  --text-neutral: #0F172A;
-  --border-stroke: #CBD5E1;
-  --muted-text: #475569;
-  --surface-raised: rgba(15, 23, 42, 0.03);
+@import './style/ybz-tokens.css';
+@import './style/ybz-theme.css';
+@import './style/array.css';
+
+@layer base {
+  html {
+    font-family: var(--ybz-font-family-ui);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--ybz-color-bg-page);
+    color: var(--ybz-color-text-primary);
+  }
+
+  body {
+    margin: 0;
+    background: var(--ybz-color-bg-page);
+    color: var(--ybz-color-text-primary);
+    font-size: var(--ybz-type-body-size);
+    line-height: var(--ybz-type-body-line-height);
+    transition:
+      background-color var(--ybz-motion-duration-theme) var(--ybz-motion-easing-standard),
+      color var(--ybz-motion-duration-theme) var(--ybz-motion-easing-standard);
+  }
+
+  ::selection {
+    background: var(--ybz-color-selection-bg);
+    color: var(--ybz-color-selection-text);
+  }
+
+  :focus-visible {
+    outline: var(--ybz-focus-width) solid var(--ybz-focus-color);
+    outline-offset: var(--ybz-focus-offset);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  /* Number inputs: no spinner chrome, the value is typed */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+
+  ::placeholder {
+    color: var(--ybz-color-text-placeholder);
+    opacity: 1;
+  }
+
+  /* Thin, quiet scrollbars in the popup and the options content */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ybz-color-border-input) transparent;
+  }
 }
 
-body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--primary-base);
-  color: var(--text-neutral);
-  font-family: var(--font-family);
-  min-width: 400px; /* Standard width for extension popup */
-  min-height: 600px;
+/* Shared component recipes (YBZ docs/components), used by popup and options alike. */
+@layer components {
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ybz-space-2);
+    min-height: var(--ybz-size-control);
+    padding: var(--ybz-button-primary-padding-y) var(--ybz-button-primary-padding-x);
+    border: 0;
+    border-radius: var(--ybz-button-primary-radius);
+    background: var(--ybz-button-primary-bg);
+    color: var(--ybz-button-primary-text);
+    font-size: var(--ybz-button-primary-font-size);
+    font-weight: var(--ybz-button-primary-font-weight);
+    letter-spacing: var(--ybz-button-primary-tracking);
+    transition: opacity var(--ybz-button-primary-duration) var(--ybz-motion-easing-standard);
+  }
+
+  .btn-primary:hover {
+    opacity: var(--ybz-button-primary-opacity-hover);
+  }
+
+  .btn-primary:active {
+    opacity: var(--ybz-button-primary-opacity-pressed);
+  }
+
+  .btn-primary:disabled {
+    opacity: var(--ybz-state-opacity-disabled);
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ybz-space-2);
+    min-height: var(--ybz-size-touch-target-min);
+    padding: var(--ybz-button-ghost-padding-y) var(--ybz-button-ghost-padding-x);
+    border: var(--ybz-border-width-hairline) solid var(--ybz-button-ghost-border);
+    border-radius: var(--ybz-button-ghost-radius);
+    background: var(--ybz-button-ghost-bg);
+    color: var(--ybz-button-ghost-text);
+    font-size: var(--ybz-button-ghost-font-size);
+    font-weight: var(--ybz-button-ghost-font-weight);
+    line-height: 1.2;
+    white-space: nowrap;
+    transition:
+      color var(--ybz-button-ghost-duration) var(--ybz-motion-easing-standard),
+      border-color var(--ybz-button-ghost-duration) var(--ybz-motion-easing-standard),
+      background-color var(--ybz-button-ghost-duration) var(--ybz-motion-easing-standard);
+  }
+
+  .btn-ghost:hover {
+    color: var(--ybz-button-ghost-text-hover);
+    border-color: var(--ybz-button-ghost-border-hover);
+  }
+
+  .btn-ghost:active {
+    background: var(--ybz-button-ghost-bg-active);
+    color: var(--ybz-button-ghost-text-hover);
+  }
+
+  .btn-ghost:disabled {
+    opacity: var(--ybz-state-opacity-disabled);
+    color: var(--ybz-button-ghost-text);
+    border-color: var(--ybz-button-ghost-border);
+  }
+
+  /* Destructive: outlined in the error colour, never filled */
+  .btn-danger {
+    border-color: var(--ybz-color-error-border);
+    color: var(--ybz-color-error-text);
+  }
+
+  .btn-danger:hover {
+    border-color: var(--ybz-color-error-border);
+    color: var(--ybz-color-error-text);
+    background: var(--ybz-color-state-hover);
+  }
+
+  .btn-sm {
+    min-height: 0;
+    padding: var(--ybz-space-1) var(--ybz-space-3);
+    font-size: var(--ybz-type-caption-size);
+  }
+
+  /* Borderless 32px icon button for toolbars */
+  .btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ybz-space-8);
+    height: var(--ybz-space-8);
+    flex: none;
+    border: 0;
+    border-radius: var(--ybz-radius-tab);
+    background: transparent;
+    color: var(--ybz-color-icon-inactive);
+    transition:
+      color var(--ybz-motion-duration-hover) var(--ybz-motion-easing-standard),
+      background-color var(--ybz-motion-duration-hover) var(--ybz-motion-easing-standard);
+  }
+
+  .btn-icon:hover {
+    color: var(--ybz-color-icon-active);
+    background: var(--ybz-color-state-hover);
+  }
+
+  .btn-icon:active {
+    background: var(--ybz-color-state-active);
+  }
+
+  .btn-icon.is-danger:hover {
+    color: var(--ybz-color-error-text);
+  }
+
+  .field {
+    width: 100%;
+    min-width: 0;
+    height: var(--ybz-size-control);
+    padding: 0 var(--ybz-input-padding-x);
+    border: var(--ybz-border-width-hairline) solid var(--ybz-input-border);
+    border-radius: var(--ybz-input-radius);
+    background: var(--ybz-input-bg);
+    color: var(--ybz-input-text);
+    font-size: var(--ybz-type-value-size);
+    outline: none;
+    transition: border-color var(--ybz-input-duration) var(--ybz-motion-easing-standard);
+  }
+
+  .field:focus,
+  .field:focus-visible {
+    border-color: var(--ybz-input-border-focus);
+    outline: none;
+  }
+
+  .field.is-error {
+    border-color: var(--ybz-input-border-error);
+  }
+
+  .field-sm {
+    height: var(--ybz-size-touch-target-min);
+    padding: 0 var(--ybz-space-3);
+    font-size: var(--ybz-type-body-size);
+  }
+
+  select.field {
+    appearance: none;
+    padding-right: var(--ybz-space-8);
+    background-image: none;
+  }
+
+  .card {
+    background: var(--ybz-card-bg);
+    border: var(--ybz-border-width-hairline) solid var(--ybz-card-border);
+    border-radius: var(--ybz-card-radius);
+  }
+
+  .micro-label {
+    font-size: var(--ybz-type-label-size);
+    font-weight: var(--ybz-type-label-weight);
+    letter-spacing: var(--ybz-type-label-tracking);
+    text-transform: uppercase;
+    color: var(--ybz-color-text-muted);
+  }
+
+  .swatch {
+    display: inline-block;
+    flex: none;
+    width: var(--array-swatch-dot);
+    height: var(--array-swatch-dot);
+    border-radius: var(--ybz-radius-pill);
+  }
+
+  /* Checkbox: square, outline in text-muted, filled with the action colour when on */
+  .check {
+    appearance: none;
+    flex: none;
+    width: var(--ybz-size-icon-button);
+    height: var(--ybz-size-icon-button);
+    margin: 0;
+    border: var(--ybz-border-width-hairline) solid var(--ybz-color-text-muted);
+    border-radius: var(--ybz-radius-chip);
+    background: transparent;
+    display: inline-grid;
+    place-content: center;
+    transition: background-color var(--ybz-motion-duration-hover) var(--ybz-motion-easing-standard);
+  }
+
+  .check::after {
+    content: '';
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid var(--ybz-color-action-text);
+    border-bottom: 2px solid var(--ybz-color-action-text);
+    transform: translateY(-1px) rotate(-45deg);
+    visibility: hidden;
+  }
+
+  .check:checked {
+    background: var(--ybz-color-action-bg);
+    border-color: var(--ybz-color-action-bg);
+  }
+
+  .check:checked::after {
+    visibility: visible;
+  }
 }
 
-* {
-  box-sizing: border-box;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  margin: 0;
-  font-weight: 600;
-}
-
-button {
-  cursor: pointer;
-  border: none;
-  font-family: inherit;
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--primary-base);
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: var(--border-stroke);
-  border-radius: 4px;
-  border: 2px solid var(--primary-base); /* Creates padding effect */
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--secondary-accent);
-}
-
-::-webkit-scrollbar-corner {
-  background: var(--primary-base);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
 }

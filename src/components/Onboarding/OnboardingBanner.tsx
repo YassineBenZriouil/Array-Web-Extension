@@ -1,16 +1,18 @@
-import './OnboardingBanner.css';
+import { CloseIcon } from '../icons/Icons';
 
 interface OnboardingBannerProps {
   onDismiss: () => void;
 }
 
-const OnboardingBanner: React.FC<OnboardingBannerProps> = ({ onDismiss }) => (
-  <div className="onboarding-banner" role="note">
-    <p>
-      <strong>Welcome to Array.</strong> "Group" bundles one site's tabs; "Group All" does every suggested
-      group at once. Made a mistake? Undo is always one click away.
+const OnboardingBanner = ({ onDismiss }: OnboardingBannerProps) => (
+  <div role="note" className="card relative rounded-card-mobile p-4 pr-10">
+    <p className="text-value font-medium text-text-primary">Welcome to Array</p>
+    <p className="mt-1 text-caption text-text-muted">
+      Group bundles one site’s tabs. Group all does every site at once. Undo is always one click away.
     </p>
-    <button onClick={onDismiss}>Got it</button>
+    <button type="button" className="btn-icon absolute right-2 top-2" onClick={onDismiss} aria-label="Dismiss welcome">
+      <CloseIcon size={14} />
+    </button>
   </div>
 );
 
