@@ -3,13 +3,12 @@ import './Options.css';
 import type { GroupColor, GroupingRule, Settings } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { getSettings, saveSettings, exportAllData, importAllData, getStats, getSessions } from '../utils/storage';
-import type { ActivityLogEntry } from '../utils/storage';
 import { getActivityLog } from '../utils/storage';
+import { isColorMode, isGroupColor, isTheme } from '../utils/parse';
 import { sendToBackground } from '../utils/messaging';
 import { applyTheme } from '../utils/theme';
 import { restoreSession, deleteSession } from '../utils/sessions';
-import type { SavedSession } from '../types';
-import type { Stats } from '../types';
+import type { ActivityLogEntry, SavedSession, Stats } from '../types';
 
 const COLORS: GroupColor[] = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
 
@@ -29,7 +28,7 @@ const Options = () => {
   const [savedFlash, setSavedFlash] = useState(false);
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       const [s, st, sess, activity] = await Promise.all([getSettings(), getStats(), getSessions(), getActivityLog()]);
       setSettings(s);
       setStats(st);
@@ -193,7 +192,10 @@ const Options = () => {
         <h2>Appearance</h2>
         <label className="option-row">
           <span>Theme</span>
-          <select value={settings.theme} onChange={(e) => update('theme', e.target.value as Settings['theme'])}>
+          <select value={settings.theme} onChange={(e) => {
+              const theme = e.target.value;
+              if (isTheme(theme)) update('theme', theme);
+            }}>
             <option value="dark">Dark</option>
             <option value="light">Light</option>
             <option value="system">Match system</option>
@@ -201,7 +203,10 @@ const Options = () => {
         </label>
         <label className="option-row">
           <span>Group colors</span>
-          <select value={settings.colorMode} onChange={(e) => update('colorMode', e.target.value as Settings['colorMode'])}>
+          <select value={settings.colorMode} onChange={(e) => {
+              const colorMode = e.target.value;
+              if (isColorMode(colorMode)) update('colorMode', colorMode);
+            }}>
             <option value="auto">Auto (stable per domain)</option>
             <option value="none">None (let Chrome pick)</option>
           </select>
@@ -258,7 +263,10 @@ const Options = () => {
             value={newRule.name}
             onChange={(e) => setNewRule({ ...newRule, name: e.target.value })}
           />
-          <select value={newRule.color} onChange={(e) => setNewRule({ ...newRule, color: e.target.value as GroupColor })}>
+          <select value={newRule.color} onChange={(e) => {
+              const color = e.target.value;
+              if (isGroupColor(color)) setNewRule({ ...newRule, color });
+            }}>
             {COLORS.map((c) => (
               <option key={c} value={c}>
                 {c}

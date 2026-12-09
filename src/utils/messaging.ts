@@ -1,12 +1,14 @@
 import type { BackgroundMessage, BackgroundResponse } from '../types';
+import { parseBackgroundResponse } from './parse';
+import { hasChromeApi } from './chromeApi';
 
 export const sendToBackground = async (message: BackgroundMessage): Promise<BackgroundResponse> => {
-  if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+  if (!hasChromeApi('runtime') || !('sendMessage' in chrome.runtime)) {
     return { ok: false, error: 'Extension runtime unavailable' };
   }
   try {
-    const response = (await chrome.runtime.sendMessage(message)) as BackgroundResponse | undefined;
-    return response ?? { ok: true };
+    const response: unknown = await chrome.runtime.sendMessage(message);
+    return parseBackgroundResponse(response);
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }

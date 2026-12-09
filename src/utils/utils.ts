@@ -1,4 +1,4 @@
-import type { GroupedTabs, GroupColor, Settings } from '../types';
+import type { GroupedTabs, GroupColor, HistorySubGroup, Settings } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { formatOriginLabel, getDomainFromUrl, getRegistrableDomain } from './domain';
 import { findMatchingRule, isBlocklisted } from './rules';
@@ -37,15 +37,13 @@ export const groupTabsByOrigin = (
   tabs: chrome.tabs.Tab[],
   settings: Settings = DEFAULT_SETTINGS,
 ): GroupedTabs => {
-  const buckets = tabs.reduce((acc, tab) => {
-    if (tab.groupId !== -1) return acc; // already grouped
+  const buckets: GroupedTabs = {};
+  for (const tab of tabs) {
+    if (tab.groupId !== -1) continue; // already grouped
     const resolved = resolveGroupFor(tab, settings);
-    if (!resolved) return acc;
-
-    if (!acc[resolved.name]) acc[resolved.name] = [];
-    acc[resolved.name].push(tab);
-    return acc;
-  }, {} as GroupedTabs);
+    if (!resolved) continue;
+    (buckets[resolved.name] ??= []).push(tab);
+  }
 
   if (settings.minGroupSize <= 1) return buckets;
 
@@ -98,7 +96,7 @@ export const groupManyBuckets = async (
   buckets: Record<string, number[]>,
   settings: Settings = DEFAULT_SETTINGS,
 ): Promise<number> => {
-  const subGroups: import('../types').HistorySubGroup[] = [];
+  const subGroups: HistorySubGroup[] = [];
 
   for (const [name, tabIds] of Object.entries(buckets)) {
     if (tabIds.length === 0) continue;
@@ -143,12 +141,13 @@ export const findDuplicateTabs = (tabs: chrome.tabs.Tab[]): chrome.tabs.Tab[] =>
 
 const STALE_THRESHOLD_MS = 1000 * 60 * 60 * 24; // 24h
 
-/** @types/chrome doesn't type `lastAccessed` yet, though Chrome 121+ populates it at runtime. */
-type TabWithLastAccessed = chrome.tabs.Tab & { lastAccessed?: number };
+/** Typed as always present, but Chrome < 121 leaves `lastAccessed` unset at runtime. */
+const lastAccessedOf = (tab: chrome.tabs.Tab): number | undefined => tab.lastAccessed;
 
 export const findStaleTabs = (tabs: chrome.tabs.Tab[], now: number): chrome.tabs.Tab[] =>
-  (tabs as TabWithLastAccessed[]).filter(
-    (t) => t.lastAccessed !== undefined && now - t.lastAccessed > STALE_THRESHOLD_MS,
-  );
+  tabs.filter((t) => {
+    const lastAccessed = lastAccessedOf(t);
+    return lastAccessed !== undefined && now - lastAccessed > STALE_THRESHOLD_MS;
+  });
 
 export { getRegistrableDomain };

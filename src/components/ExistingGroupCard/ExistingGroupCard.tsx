@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './ExistingGroupCard.css';
 import type { GroupColor } from '../../types';
+import { isGroupColor } from '../../utils/parse';
 
 const COLORS: GroupColor[] = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
 
@@ -57,7 +58,10 @@ const ExistingGroupCard: React.FC<ExistingGroupCardProps> = ({
           <div className="existing-group-row">
             <label>
               Color
-              <select value={group.color} onChange={(e) => onRecolor(group.id, e.target.value as GroupColor)}>
+              <select value={group.color} onChange={(e) => {
+                  const color = e.target.value;
+                  if (isGroupColor(color)) onRecolor(group.id, color);
+                }}>
                 {COLORS.map((c) => (
                   <option key={c} value={c}>
                     {c}

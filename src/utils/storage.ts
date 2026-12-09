@@ -1,4 +1,16 @@
-import { DEFAULT_SETTINGS, DEFAULT_STATS, type SavedSession, type Settings, type Stats } from '../types';
+import type { ActivityLogEntry, HistoryState, SavedSession, Settings, Stats } from '../types';
+import { DEFAULT_SETTINGS, DEFAULT_STATS } from '../types';
+import {
+  isRecord,
+  parseActivityLog,
+  parseHistoryState,
+  parseSessions,
+  parseSettings,
+  parseStats,
+} from './parse';
+import { hasChromeApi } from './chromeApi';
+
+export type { ActivityLogEntry, HistoryState } from '../types';
 
 const SETTINGS_KEY = 'array_settings';
 const HISTORY_KEY = 'array_history';
@@ -6,12 +18,12 @@ const SESSIONS_KEY = 'array_sessions';
 const STATS_KEY = 'array_stats';
 const ACTIVITY_LOG_KEY = 'array_activity_log';
 
-const hasChromeStorage = () => typeof chrome !== 'undefined' && !!chrome.storage;
+const hasChromeStorage = (): boolean => hasChromeApi('storage');
 
 export const getSettings = async (): Promise<Settings> => {
   if (!hasChromeStorage()) return DEFAULT_SETTINGS;
   const result = await chrome.storage.sync.get(SETTINGS_KEY);
-  return { ...DEFAULT_SETTINGS, ...(result[SETTINGS_KEY] as Partial<Settings> | undefined) };
+  return parseSettings(result[SETTINGS_KEY]);
 };
 
 export const saveSettings = async (settings: Settings): Promise<void> => {
@@ -20,27 +32,25 @@ export const saveSettings = async (settings: Settings): Promise<void> => {
 };
 
 export const onSettingsChanged = (callback: (settings: Settings) => void): (() => void) => {
-  if (!hasChromeStorage()) return () => {};
-  const listener = (changes: { [key: string]: chrome.storage.StorageChange }, areaName: string) => {
-    if (areaName === 'sync' && changes[SETTINGS_KEY]) {
-      callback({ ...DEFAULT_SETTINGS, ...(changes[SETTINGS_KEY].newValue as Partial<Settings> | undefined) });
+  if (!hasChromeStorage()) return () => undefined;
+  const listener = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
+    const change = changes[SETTINGS_KEY];
+    if (areaName === 'sync' && change) {
+      callback(parseSettings(change.newValue));
     }
   };
   chrome.storage.onChanged.addListener(listener);
-  return () => chrome.storage.onChanged.removeListener(listener);
+  return () => {
+    chrome.storage.onChanged.removeListener(listener);
+  };
 };
-
-export interface HistoryState {
-  undoStack: import('../types').HistoryAction[];
-  redoStack: import('../types').HistoryAction[];
-}
 
 const EMPTY_HISTORY: HistoryState = { undoStack: [], redoStack: [] };
 
 export const getHistoryState = async (): Promise<HistoryState> => {
   if (!hasChromeStorage()) return EMPTY_HISTORY;
   const result = await chrome.storage.local.get(HISTORY_KEY);
-  return (result[HISTORY_KEY] as HistoryState | undefined) ?? EMPTY_HISTORY;
+  return parseHistoryState(result[HISTORY_KEY]);
 };
 
 export const saveHistoryState = async (state: HistoryState): Promise<void> => {
@@ -51,7 +61,7 @@ export const saveHistoryState = async (state: HistoryState): Promise<void> => {
 export const getSessions = async (): Promise<SavedSession[]> => {
   if (!hasChromeStorage()) return [];
   const result = await chrome.storage.local.get(SESSIONS_KEY);
-  return (result[SESSIONS_KEY] as SavedSession[] | undefined) ?? [];
+  return parseSessions(result[SESSIONS_KEY]);
 };
 
 export const saveSessions = async (sessions: SavedSession[]): Promise<void> => {
@@ -62,7 +72,7 @@ export const saveSessions = async (sessions: SavedSession[]): Promise<void> => {
 export const getStats = async (): Promise<Stats> => {
   if (!hasChromeStorage()) return DEFAULT_STATS;
   const result = await chrome.storage.local.get(STATS_KEY);
-  return { ...DEFAULT_STATS, ...(result[STATS_KEY] as Partial<Stats> | undefined) };
+  return parseStats(result[STATS_KEY]);
 };
 
 export const saveStats = async (stats: Stats): Promise<void> => {
@@ -81,16 +91,10 @@ export const bumpStats = async (delta: Partial<Stats>): Promise<Stats> => {
   return next;
 };
 
-export interface ActivityLogEntry {
-  id: string;
-  timestamp: number;
-  message: string;
-}
-
 export const getActivityLog = async (): Promise<ActivityLogEntry[]> => {
   if (!hasChromeStorage()) return [];
   const result = await chrome.storage.local.get(ACTIVITY_LOG_KEY);
-  return (result[ACTIVITY_LOG_KEY] as ActivityLogEntry[] | undefined) ?? [];
+  return parseActivityLog(result[ACTIVITY_LOG_KEY]);
 };
 
 const MAX_LOG_ENTRIES = 50;
@@ -108,8 +112,9 @@ export const exportAllData = async (): Promise<string> => {
 };
 
 export const importAllData = async (json: string): Promise<void> => {
-  const parsed = JSON.parse(json) as { settings?: Settings; sessions?: SavedSession[]; stats?: Stats };
-  if (parsed.settings) await saveSettings({ ...DEFAULT_SETTINGS, ...parsed.settings });
-  if (parsed.sessions) await saveSessions(parsed.sessions);
-  if (parsed.stats) await saveStats({ ...DEFAULT_STATS, ...parsed.stats });
+  const parsed: unknown = JSON.parse(json);
+  if (!isRecord(parsed)) throw new Error('Not an Array backup file');
+  if (parsed.settings !== undefined) await saveSettings(parseSettings(parsed.settings));
+  if (parsed.sessions !== undefined) await saveSessions(parseSessions(parsed.sessions));
+  if (parsed.stats !== undefined) await saveStats(parseStats(parsed.stats));
 };

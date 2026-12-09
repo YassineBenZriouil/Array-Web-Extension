@@ -58,9 +58,9 @@ const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
       if (e.key !== 'Tab') return;
 
       const nodes = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-      if (nodes.length === 0) return;
       const first = nodes[0];
-      const last = nodes[nodes.length - 1];
+      const last = nodes.at(-1);
+      if (!first || !last) return;
 
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
@@ -78,15 +78,14 @@ const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
 
   // When there's no text input, Enter/Escape still need a home even if nothing is focused.
   useEffect(() => {
-    if (!showInput) {
-      const handleWindowKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Enter' && (e.target as HTMLElement)?.tagName !== 'INPUT') {
-          handleConfirm();
-        }
-      };
-      window.addEventListener('keydown', handleWindowKeyDown);
-      return () => window.removeEventListener('keydown', handleWindowKeyDown);
-    }
+    if (showInput) return;
+    const handleWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !(e.target instanceof HTMLInputElement)) {
+        handleConfirm();
+      }
+    };
+    window.addEventListener('keydown', handleWindowKeyDown);
+    return () => window.removeEventListener('keydown', handleWindowKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showInput, groupName, defaultName]);
 

@@ -29,6 +29,7 @@ import { undoLast, redoLast, canUndo, canRedo } from './utils/history';
 import { getSettings, saveSettings, onSettingsChanged, bumpStats, appendActivityLog } from './utils/storage';
 import { captureCurrentSession } from './utils/sessions';
 import { applyTheme } from './utils/theme';
+import { hasChromeApi } from './utils/chromeApi';
 
 interface ToastState {
   message: string;
@@ -73,7 +74,7 @@ function App() {
       setTabs(allTabs);
       setGroupedTabs(groupTabsByOrigin(allTabs, s));
 
-      if (typeof chrome !== 'undefined' && chrome.tabGroups && chrome.windows) {
+      if (hasChromeApi('tabGroups', 'windows')) {
         const groups = s.crossWindow
           ? await chrome.tabGroups.query({})
           : await chrome.tabGroups.query({ windowId: (await chrome.windows.getCurrent()).id });
@@ -148,7 +149,7 @@ function App() {
 
     if (tabIds.length > 0) {
       await createTabGroup(name, tabIds, settings);
-      showToast(`Grouped ${tabIds.length} tab${tabIds.length === 1 ? '' : 's'} into "${name}"`, 'Undo', handleUndo);
+      showToast(`Grouped ${tabIds.length} tab${tabIds.length === 1 ? '' : 's'} into "${name}"`, 'Undo', () => void handleUndo());
       await loadAll();
     }
     setConfirmingGroup(null);
@@ -158,14 +159,14 @@ function App() {
     const buckets = Object.fromEntries(Object.entries(groupedTabs).map(([name, ts]) => [name, definedIds(ts)]));
     const count = await groupManyBuckets(buckets, settings);
     if (count > 0) {
-      showToast(`Grouped into ${count} group${count === 1 ? '' : 's'}`, 'Undo', handleUndo);
+      showToast(`Grouped into ${count} group${count === 1 ? '' : 's'}`, 'Undo', () => void handleUndo());
     }
     await loadAll();
   };
 
   const handleUndo = async () => {
     const action = await undoLast();
-    if (action) showToast(`Undid: ${action.label}`, 'Redo', handleRedo);
+    if (action) showToast(`Undid: ${action.label}`, 'Redo', () => void handleRedo());
     await loadAll();
   };
 
@@ -200,8 +201,8 @@ function App() {
   };
 
   const openOptions = () => {
-    if (typeof chrome !== 'undefined' && chrome.runtime?.openOptionsPage) {
-      chrome.runtime.openOptionsPage();
+    if (hasChromeApi('runtime') && 'openOptionsPage' in chrome.runtime) {
+      void chrome.runtime.openOptionsPage();
     } else {
       window.open('options.html', '_blank');
     }

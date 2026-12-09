@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findDuplicateTabs, findStaleTabs, groupTabsByOrigin } from './utils';
 import { DEFAULT_SETTINGS } from '../types';
 
-const makeTab = (overrides: Partial<chrome.tabs.Tab>): chrome.tabs.Tab =>
-  ({
+const makeTab = (overrides: Partial<chrome.tabs.Tab>): chrome.tabs.Tab => ({
     id: 1,
     index: 0,
     windowId: 1,
@@ -11,13 +10,17 @@ const makeTab = (overrides: Partial<chrome.tabs.Tab>): chrome.tabs.Tab =>
     active: false,
     pinned: false,
     incognito: false,
+    // Deprecated since Chrome 33 but still a required field of chrome.tabs.Tab.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     selected: false,
     discarded: false,
+    frozen: false,
+    lastAccessed: 0,
     autoDiscardable: true,
     groupId: -1,
     url: 'https://example.com',
     ...overrides,
-  }) as chrome.tabs.Tab;
+});
 
 describe('groupTabsByOrigin', () => {
   it('buckets ungrouped tabs by domain label', () => {
@@ -63,9 +66,9 @@ describe('findStaleTabs', () => {
   it('flags tabs untouched for more than 24h', () => {
     const now = 1_000_000_000_000;
     const tabs = [
-      { ...makeTab({ id: 1 }), lastAccessed: now - 1000 * 60 * 60 * 25 },
-      { ...makeTab({ id: 2 }), lastAccessed: now - 1000 * 60 },
-    ] as unknown as chrome.tabs.Tab[];
+      makeTab({ id: 1, lastAccessed: now - 1000 * 60 * 60 * 25 }),
+      makeTab({ id: 2, lastAccessed: now - 1000 * 60 }),
+    ];
     expect(findStaleTabs(tabs, now).map((t) => t.id)).toEqual([1]);
   });
 });

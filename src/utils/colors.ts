@@ -24,5 +24,5 @@ const hashString = (value: string): number => {
 /** Same key (e.g. a domain) always yields the same color across sessions. */
 export const colorForKey = (key: string): GroupColor => {
   const index = hashString(key.toLowerCase()) % GROUP_COLORS.length;
-  return GROUP_COLORS[index];
+  return GROUP_COLORS[index] ?? 'grey';
 };

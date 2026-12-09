@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         options: resolve(import.meta.dirname, 'options.html'),

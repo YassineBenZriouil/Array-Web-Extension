@@ -1,8 +1,10 @@
 import type { SavedSession, SessionTab } from '../types';
 import { getSessions, saveSessions } from './storage';
+import { nonEmpty } from './arrays';
+import { hasChromeApi } from './chromeApi';
 
 export const captureCurrentSession = async (name: string, id: string): Promise<SavedSession> => {
-  const tabs = typeof chrome !== 'undefined' && chrome.tabs ? await chrome.tabs.query({ currentWindow: true }) : [];
+  const tabs = hasChromeApi('tabs') ? await chrome.tabs.query({ currentWindow: true }) : [];
   const groupCache = new Map<number, chrome.tabGroups.TabGroup>();
 
   const sessionTabs: SessionTab[] = await Promise.all(
@@ -11,14 +13,14 @@ export const captureCurrentSession = async (name: string, id: string): Promise<S
       .map(async (t) => {
         let groupName: string | undefined;
         let groupColor: SessionTab['groupColor'];
-        if (t.groupId !== -1 && typeof chrome !== 'undefined' && chrome.tabGroups) {
+        if (t.groupId !== -1 && hasChromeApi('tabGroups')) {
           let group = groupCache.get(t.groupId);
           if (!group) {
             group = await chrome.tabGroups.get(t.groupId);
             groupCache.set(t.groupId, group);
           }
           groupName = group.title;
-          groupColor = group.color as SessionTab['groupColor'];
+          groupColor = group.color;
         }
         return { url: t.url, title: t.title, groupName, groupColor };
       }),
@@ -37,7 +39,7 @@ export const deleteSession = async (id: string): Promise<void> => {
 
 /** Reopens a saved session's tabs in a new window, recreating its groups. */
 export const restoreSession = async (session: SavedSession): Promise<void> => {
-  if (typeof chrome === 'undefined' || !chrome.windows || !chrome.tabs) return;
+  if (!hasChromeApi('windows', 'tabs', 'tabGroups')) return;
 
   const [first, ...rest] = session.tabs;
   if (!first) return;
@@ -45,11 +47,13 @@ export const restoreSession = async (session: SavedSession): Promise<void> => {
   const win = await chrome.windows.create({ url: first.url, focused: true });
   if (!win) return;
   const windowId = win.id;
-  const createdTabIds: number[] = win.tabs?.[0]?.id ? [win.tabs[0].id] : [];
+  // Kept index-aligned with session.tabs (undefined where Chrome gave no id), so a
+  // missing id can't shift every later tab into the wrong group.
+  const createdTabIds: (number | undefined)[] = [win.tabs?.[0]?.id];
 
   for (const tab of rest) {
     const created = await chrome.tabs.create({ url: tab.url, windowId });
-    if (created.id !== undefined) createdTabIds.push(created.id);
+    createdTabIds.push(created.id);
   }
 
   const byGroup = new Map<string, number[]>();
@@ -60,8 +64,10 @@ export const restoreSession = async (session: SavedSession): Promise<void> => {
     byGroup.set(tab.groupName, [...(byGroup.get(tab.groupName) ?? []), tabId]);
   });
 
-  for (const [groupName, tabIds] of byGroup) {
-    const groupId = await chrome.tabs.group({ tabIds: tabIds as [number, ...number[]] });
+  for (const [groupName, groupTabIds] of byGroup) {
+    const tabIds = nonEmpty(groupTabIds);
+    if (!tabIds) continue;
+    const groupId = await chrome.tabs.group({ tabIds, createProperties: { windowId } });
     const color = session.tabs.find((t) => t.groupName === groupName)?.groupColor;
     await chrome.tabGroups.update(groupId, { title: groupName, ...(color ? { color } : {}) });
   }

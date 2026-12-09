@@ -1,9 +1,11 @@
 import type { GroupColor } from '../types';
+import { definedTabIds, nonEmpty } from './arrays';
+import { hasChromeApi } from './chromeApi';
 
-const hasChromeTabs = () => typeof chrome !== 'undefined' && !!chrome.tabs;
+const hasChromeTabs = (): boolean => hasChromeApi('tabs');
 
 export const getOpenTabs = async (crossWindow = false): Promise<chrome.tabs.Tab[]> => {
-  if (!hasChromeTabs() || !chrome.tabs.query) return [];
+  if (!hasChromeTabs()) return [];
   return await chrome.tabs.query(crossWindow ? {} : { currentWindow: true });
 };
 
@@ -11,7 +13,7 @@ export const findExistingGroupByName = async (
   name: string,
   windowId?: number,
 ): Promise<chrome.tabGroups.TabGroup | null> => {
-  if (typeof chrome === 'undefined' || !chrome.tabGroups) return null;
+  if (!hasChromeApi('tabGroups')) return null;
   const groups = await chrome.tabGroups.query(windowId ? { title: name, windowId } : { title: name });
   return groups[0] ?? null;
 };
@@ -22,12 +24,13 @@ export const createTabGroupRaw = async (
   tabIds: number[],
   color?: GroupColor,
 ): Promise<number | undefined> => {
-  if (!hasChromeTabs() || !chrome.tabGroups || tabIds.length === 0) return undefined;
+  const ids = nonEmpty(tabIds);
+  if (!hasChromeApi('tabs', 'tabGroups') || !ids) return undefined;
 
   const existing = await findExistingGroupByName(name);
   const groupId = existing
-    ? await chrome.tabs.group({ tabIds: tabIds as [number, ...number[]], groupId: existing.id })
-    : await chrome.tabs.group({ tabIds: tabIds as [number, ...number[]] });
+    ? await chrome.tabs.group({ tabIds: ids, groupId: existing.id })
+    : await chrome.tabs.group({ tabIds: ids });
 
   await chrome.tabGroups.update(groupId, {
     title: name,
@@ -38,9 +41,10 @@ export const createTabGroupRaw = async (
 };
 
 export const ungroupTabs = async (tabIds: number[]): Promise<void> => {
-  if (!hasChromeTabs() || tabIds.length === 0) return;
+  const ids = nonEmpty(tabIds);
+  if (!hasChromeTabs() || !ids) return;
   try {
-    await chrome.tabs.ungroup(tabIds as [number, ...number[]]);
+    await chrome.tabs.ungroup(ids);
   } catch (e) {
     console.error('Failed to ungroup tabs', e);
   }
@@ -55,7 +59,9 @@ export const discardTabs = async (tabIds: number[]): Promise<void> => {
   if (!hasChromeTabs()) return;
   await Promise.all(
     tabIds.map((id) =>
-      chrome.tabs.discard(id).catch((e) => console.error('Failed to discard tab', id, e)),
+      chrome.tabs.discard(id).catch((e: unknown) => {
+        console.error('Failed to discard tab', id, e);
+      }),
     ),
   );
 };
@@ -64,7 +70,7 @@ export const bookmarkTabsAsFolder = async (
   folderName: string,
   tabs: chrome.tabs.Tab[],
 ): Promise<void> => {
-  if (typeof chrome === 'undefined' || !chrome.bookmarks) return;
+  if (!hasChromeApi('bookmarks')) return;
   const folder = await chrome.bookmarks.create({ title: folderName });
   await Promise.all(
     tabs
@@ -74,52 +80,55 @@ export const bookmarkTabsAsFolder = async (
 };
 
 export const moveGroupToNewWindow = async (groupId: number): Promise<void> => {
-  if (typeof chrome === 'undefined' || !chrome.tabGroups || !chrome.tabs || !chrome.windows) return;
+  if (!hasChromeApi('tabGroups', 'tabs', 'windows')) return;
 
   const [group, tabs] = await Promise.all([
     chrome.tabGroups.get(groupId),
     chrome.tabs.query({ groupId }),
   ]);
-  const ids = tabs.map((t) => t.id).filter((id): id is number => id !== undefined);
-  if (ids.length === 0) return;
+  const ids = nonEmpty(definedTabIds(tabs));
+  if (!ids) return;
+  const [firstId, ...restIds] = ids;
 
-  const newWindow = await chrome.windows.create({ tabId: ids[0], focused: true });
-  if (!newWindow) return;
-  if (ids.length > 1) {
-    await chrome.tabs.move(ids.slice(1), { windowId: newWindow.id, index: -1 });
+  const newWindow = await chrome.windows.create({ tabId: firstId, focused: true });
+  if (newWindow?.id === undefined) return;
+  const windowId = newWindow.id;
+  if (restIds.length > 0) {
+    await chrome.tabs.move(restIds, { windowId, index: -1 });
   }
-  const newGroupId = await chrome.tabs.group({ tabIds: ids as [number, ...number[]] });
+  // Without an explicit windowId, Chrome creates the group in the *current* window
+  // (the popup's), which would pull the tabs straight back out of the new window.
+  const newGroupId = await chrome.tabs.group({ tabIds: ids, createProperties: { windowId } });
   await chrome.tabGroups.update(newGroupId, { title: group.title, color: group.color });
 };
 
 export const renameGroup = async (groupId: number, name: string): Promise<void> => {
-  if (typeof chrome === 'undefined' || !chrome.tabGroups) return;
+  if (!hasChromeApi('tabGroups')) return;
   await chrome.tabGroups.update(groupId, { title: name });
 };
 
 export const recolorGroup = async (groupId: number, color: GroupColor): Promise<void> => {
-  if (typeof chrome === 'undefined' || !chrome.tabGroups) return;
+  if (!hasChromeApi('tabGroups')) return;
   await chrome.tabGroups.update(groupId, { color });
 };
 
 export const setGroupCollapsed = async (groupId: number, collapsed: boolean): Promise<void> => {
-  if (typeof chrome === 'undefined' || !chrome.tabGroups) return;
+  if (!hasChromeApi('tabGroups')) return;
   await chrome.tabGroups.update(groupId, { collapsed });
 };
 
 export const closeGroup = async (groupId: number): Promise<void> => {
-  if (typeof chrome === 'undefined' || !chrome.tabs) return;
+  if (!hasChromeApi('tabs')) return;
   const tabs = await chrome.tabs.query({ groupId });
-  const ids = tabs.map((t) => t.id).filter((id): id is number => id !== undefined);
-  await closeTabs(ids);
+  await closeTabs(definedTabIds(tabs));
 };
 
 /** Merges group B's tabs into group A, then group B disappears once empty. */
 export const mergeGroups = async (targetGroupId: number, sourceGroupId: number): Promise<void> => {
-  if (typeof chrome === 'undefined' || !chrome.tabs) return;
+  if (!hasChromeApi('tabs')) return;
   const tabs = await chrome.tabs.query({ groupId: sourceGroupId });
-  const ids = tabs.map((t) => t.id).filter((id): id is number => id !== undefined);
-  if (ids.length > 0) {
-    await chrome.tabs.group({ tabIds: ids as [number, ...number[]], groupId: targetGroupId });
+  const ids = nonEmpty(definedTabIds(tabs));
+  if (ids) {
+    await chrome.tabs.group({ tabIds: ids, groupId: targetGroupId });
   }
 };
