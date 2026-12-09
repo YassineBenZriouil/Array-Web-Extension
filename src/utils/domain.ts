@@ -1,4 +1,6 @@
-import { getDomain, getDomainWithoutSuffix, getSubdomain } from 'tldts';
+// Deep import of tldts' prebuilt minified bundle (packed suffix data): halves the popup's
+// largest chunk versus the package's `module` entry. Typed in src/types/tldts-min.d.ts.
+import { getDomain, getDomainWithoutSuffix, getSubdomain } from 'tldts/dist/index.esm.min.js';
 
 /**
  * Registrable domain label used for display/grouping (e.g. "bbc" for

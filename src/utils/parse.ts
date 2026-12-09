@@ -122,7 +122,12 @@ export const parseSessions = (value: unknown): SavedSession[] => arrayOf(value, 
 
 const parseSubGroup = (value: unknown): HistorySubGroup | null => {
   if (!isRecord(value) || !isString(value.name)) return null;
-  return { name: value.name, color: optionalColor(value.color), tabIds: numberArray(value.tabIds) };
+  return {
+    name: value.name,
+    color: optionalColor(value.color),
+    tabIds: numberArray(value.tabIds),
+    groupId: isNumber(value.groupId) ? value.groupId : undefined,
+  };
 };
 
 const parseHistoryAction = (value: unknown): HistoryAction | null => {
@@ -138,6 +143,7 @@ const parseHistoryAction = (value: unknown): HistoryAction | null => {
     tabIds: numberArray(value.tabIds),
     groupName: optionalString(value.groupName),
     groupColor: optionalColor(value.groupColor),
+    groupId: isNumber(value.groupId) ? value.groupId : undefined,
     subGroups: Array.isArray(value.subGroups) ? arrayOf(value.subGroups, parseSubGroup) : undefined,
   };
 };
