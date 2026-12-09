@@ -43,6 +43,7 @@ export const restoreSession = async (session: SavedSession): Promise<void> => {
   if (!first) return;
 
   const win = await chrome.windows.create({ url: first.url, focused: true });
+  if (!win) return;
   const windowId = win.id;
   const createdTabIds: number[] = win.tabs?.[0]?.id ? [win.tabs[0].id] : [];
 
@@ -60,7 +61,7 @@ export const restoreSession = async (session: SavedSession): Promise<void> => {
   });
 
   for (const [groupName, tabIds] of byGroup) {
-    const groupId = await chrome.tabs.group({ tabIds });
+    const groupId = await chrome.tabs.group({ tabIds: tabIds as [number, ...number[]] });
     const color = session.tabs.find((t) => t.groupName === groupName)?.groupColor;
     await chrome.tabGroups.update(groupId, { title: groupName, ...(color ? { color } : {}) });
   }

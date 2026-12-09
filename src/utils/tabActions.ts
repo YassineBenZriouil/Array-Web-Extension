@@ -26,8 +26,8 @@ export const createTabGroupRaw = async (
 
   const existing = await findExistingGroupByName(name);
   const groupId = existing
-    ? await chrome.tabs.group({ tabIds, groupId: existing.id })
-    : await chrome.tabs.group({ tabIds });
+    ? await chrome.tabs.group({ tabIds: tabIds as [number, ...number[]], groupId: existing.id })
+    : await chrome.tabs.group({ tabIds: tabIds as [number, ...number[]] });
 
   await chrome.tabGroups.update(groupId, {
     title: name,
@@ -40,7 +40,7 @@ export const createTabGroupRaw = async (
 export const ungroupTabs = async (tabIds: number[]): Promise<void> => {
   if (!hasChromeTabs() || tabIds.length === 0) return;
   try {
-    await chrome.tabs.ungroup(tabIds);
+    await chrome.tabs.ungroup(tabIds as [number, ...number[]]);
   } catch (e) {
     console.error('Failed to ungroup tabs', e);
   }
@@ -84,10 +84,11 @@ export const moveGroupToNewWindow = async (groupId: number): Promise<void> => {
   if (ids.length === 0) return;
 
   const newWindow = await chrome.windows.create({ tabId: ids[0], focused: true });
+  if (!newWindow) return;
   if (ids.length > 1) {
     await chrome.tabs.move(ids.slice(1), { windowId: newWindow.id, index: -1 });
   }
-  const newGroupId = await chrome.tabs.group({ tabIds: ids });
+  const newGroupId = await chrome.tabs.group({ tabIds: ids as [number, ...number[]] });
   await chrome.tabGroups.update(newGroupId, { title: group.title, color: group.color });
 };
 
@@ -119,6 +120,6 @@ export const mergeGroups = async (targetGroupId: number, sourceGroupId: number):
   const tabs = await chrome.tabs.query({ groupId: sourceGroupId });
   const ids = tabs.map((t) => t.id).filter((id): id is number => id !== undefined);
   if (ids.length > 0) {
-    await chrome.tabs.group({ tabIds: ids, groupId: targetGroupId });
+    await chrome.tabs.group({ tabIds: ids as [number, ...number[]], groupId: targetGroupId });
   }
 };

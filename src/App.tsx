@@ -92,6 +92,8 @@ function App() {
   };
 
   useEffect(() => {
+    // Initial async load on mount; setState runs after awaits, not synchronously in the effect body.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadAll();
     return onSettingsChanged((s) => {
       setSettings(s);
@@ -109,6 +111,8 @@ function App() {
   }, [tabs]);
 
   const duplicates = useMemo(() => findDuplicateTabs(tabs), [tabs]);
+  // Staleness is intentionally measured against the time the tab list was last loaded.
+  // eslint-disable-next-line react-hooks/purity
   const staleTabs = useMemo(() => findStaleTabs(tabs, Date.now()), [tabs]);
 
   const query = searchQuery.trim().toLowerCase();

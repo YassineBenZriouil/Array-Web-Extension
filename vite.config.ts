@@ -8,9 +8,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        options: resolve(__dirname, 'options.html'),
-        background: resolve(__dirname, 'src/background.ts'),
+        main: resolve(import.meta.dirname, 'index.html'),
+        options: resolve(import.meta.dirname, 'options.html'),
+        background: resolve(import.meta.dirname, 'src/background.ts'),
       },
       output: {
         entryFileNames: (chunk) => (chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js'),
