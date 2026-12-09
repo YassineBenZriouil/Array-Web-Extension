@@ -105,7 +105,7 @@ Undo and redo stacks of up to 20 actions each in `chrome.storage.local`; a new a
 
 ### Sessions (`src/utils/sessions.ts`)
 
-`captureCurrentSession(name, id)` saves the current window's tabs (falling back to `pendingUrl` for loading tabs) with group title/colour; untitled groups are kept as `""` so they regroup on restore; a group that vanishes mid-capture saves its tabs ungrouped. `restoreSessionDetailed` opens a new window, creates the remaining tabs one by one (a URL Chrome refuses is skipped and reported in `failed`; if the first URL fails a blank window is used and its placeholder tab removed), keeps tab ids index-aligned with the session (`planRestoreGroups`, pure), then recreates each group in that window. Returns `{ windowId, opened, failed }`; `restoreSession` is the wrapper that logs failures (used by the options page).
+`captureCurrentSession(name, id)` saves the current window's tabs (falling back to `pendingUrl` for loading tabs) with group title/colour; untitled groups are kept as `""` so they regroup on restore; a group that vanishes mid-capture saves its tabs ungrouped. `restoreSessionDetailed` opens a new window, creates the remaining tabs one by one (a URL Chrome refuses is skipped and reported in `failed`; if the first URL fails a blank window is used and its placeholder tab removed), keeps tab ids index-aligned with the session (`planRestoreGroups`, pure), then recreates each group in that window. Returns `{ windowId, opened, failed }`; the options page uses it to report tabs that could not reopen; `restoreSession` is a wrapper that only logs failures.
 
 ### Quota and backups
 
