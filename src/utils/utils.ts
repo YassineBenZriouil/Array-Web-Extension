@@ -7,6 +7,7 @@ import { colorForKey } from './colors';
 import { createTabGroupDetailed } from './tabActions';
 import { pushHistoryAction } from './history';
 import { bumpStats, appendActivityLog } from './storage';
+import { plural } from './format';
 
 export { getOpenTabs, ungroupTabs } from './tabActions';
 
@@ -95,14 +96,14 @@ export const createTabGroup = async (
     id: crypto.randomUUID(),
     type: 'group',
     timestamp: Date.now(),
-    label: `Grouped ${String(count)} tab${count === 1 ? '' : 's'} into "${name}"`,
+    label: `Grouped ${plural(count, 'tab')} into "${name}"`,
     tabIds: result.tabIds,
     groupName: name,
     groupColor: color,
     groupId: result.groupId,
   });
   await bumpStats({ tabsGrouped: count, groupsCreated: 1 });
-  await appendActivityLog(`Grouped ${String(count)} tab(s) into "${name}"`, crypto.randomUUID());
+  await appendActivityLog(`Grouped ${plural(count, 'tab')} into "${name}"`, crypto.randomUUID());
 };
 
 export interface GroupManyResult {
@@ -146,15 +147,12 @@ export const groupManyBucketsDetailed = async (
     id: crypto.randomUUID(),
     type: 'group-all',
     timestamp: Date.now(),
-    label: `Grouped ${String(tabCount)} tab${tabCount === 1 ? '' : 's'} into ${String(groupCount)} group${groupCount === 1 ? '' : 's'}`,
+    label: `Grouped ${plural(tabCount, 'tab')} into ${plural(groupCount, 'group')}`,
     tabIds: allTabIds,
     subGroups,
   });
   await bumpStats({ tabsGrouped: tabCount, groupsCreated: groupCount });
-  await appendActivityLog(
-    `Grouped ${String(tabCount)} tab(s) into ${String(groupCount)} group(s)`,
-    crypto.randomUUID(),
-  );
+  await appendActivityLog(`Grouped ${plural(tabCount, 'tab')} into ${plural(groupCount, 'group')}`, crypto.randomUUID());
   return { count: groupCount, errors };
 };
 

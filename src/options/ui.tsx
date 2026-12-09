@@ -44,3 +44,10 @@ export const Row = ({ label, help, htmlFor, children, dimmed = false }: RowProps
 export const EmptyRow = ({ children }: { children: ReactNode }) => (
   <p className="py-5 text-body text-text-muted">{children}</p>
 );
+
+/** An inline error line under a form or row: the YBZ error colour, announced to screen readers. */
+export const InlineError = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
+  <p role="alert" className={`text-caption text-error-text ${className}`}>
+    {children}
+  </p>
+);

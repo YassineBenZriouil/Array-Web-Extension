@@ -24,7 +24,7 @@ import {
   getOpenTabs,
   groupTabsByOrigin,
   createTabGroup,
-  groupManyBuckets,
+  groupManyBucketsDetailed,
   findDuplicateTabs,
   findStaleTabs,
 } from './utils/utils';
@@ -40,13 +40,15 @@ import {
   mergeGroups,
 } from './utils/tabActions';
 import { undoLast, redoLast, canUndo, canRedo } from './utils/history';
-import { getSettings, saveSettings, onSettingsChanged, bumpStats, appendActivityLog } from './utils/storage';
+import { getSettings, trySaveSettings, onSettingsChanged, bumpStats, appendActivityLog } from './utils/storage';
 import { captureCurrentSession } from './utils/sessions';
 import { applyTheme } from './utils/theme';
 import { hasChromeApi } from './utils/chromeApi';
+import { plural } from './utils/format';
 
 interface ToastState {
   message: string;
+  tone?: 'default' | 'error';
   actionLabel?: string;
   onAction?: () => void;
 }
@@ -103,7 +105,8 @@ const fetchSnapshot = async (): Promise<Snapshot> => {
 const tabId = (t: chrome.tabs.Tab): number | undefined => t.id;
 const definedIds = (tabs: chrome.tabs.Tab[]): number[] =>
   tabs.map(tabId).filter((id): id is number => id !== undefined);
-const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+const errorMessage = (e: unknown, fallback: string): string =>
+  e instanceof Error && e.message ? e.message : fallback;
 
 const SectionHeader = ({ title, count }: { title: string; count: number }) => (
   <div className="mb-2 flex items-baseline justify-between px-1">
@@ -191,6 +194,9 @@ function App() {
   const showToast = (message: string, actionLabel?: string, onAction?: () => void) => {
     setToast({ message, actionLabel, onAction });
   };
+  const showError = (message: string) => {
+    setToast({ message, tone: 'error' });
+  };
   const dismissToast = useCallback(() => {
     setToast(null);
   }, []);
@@ -210,14 +216,22 @@ function App() {
   };
 
   const handleUndo = async () => {
-    const action = await undoLast();
-    if (action) showToast(`Undid: ${action.label}`, 'Redo', () => void handleRedo());
+    try {
+      const action = await undoLast();
+      if (action) showToast(`Undid: ${action.label}`, 'Redo', () => void handleRedo());
+    } catch (e) {
+      showError(`Couldn't undo: ${errorMessage(e, 'Chrome refused the change.')}`);
+    }
     await load();
   };
 
   const handleRedo = async () => {
-    const action = await redoLast();
-    if (action) showToast(`Redid: ${action.label}`);
+    try {
+      const action = await redoLast();
+      if (action) showToast(`Redid: ${action.label}`);
+    } catch (e) {
+      showError(`Couldn't redo: ${errorMessage(e, 'Chrome refused the change.')}`);
+    }
     await load();
   };
 
@@ -228,9 +242,23 @@ function App() {
       .filter((id): id is number => id !== undefined && !confirmingGroup.excluded.has(id));
 
     if (tabIds.length > 0) {
-      await createTabGroup(name, tabIds, settings);
-      showToast(`Grouped ${plural(tabIds.length, 'tab')} into “${name}”`, 'Undo', () => void handleUndo());
-      await load();
+      try {
+        await createTabGroup(name, tabIds, settings);
+        // createTabGroup drops tabs that closed meanwhile or sit in a non-normal window, and
+        // may group nothing at all: count what Chrome actually grouped before claiming success.
+        const next = await fetchSnapshot();
+        const wanted = new Set(tabIds);
+        const grouped = next.tabs.filter((t) => t.id !== undefined && wanted.has(t.id) && t.groupId !== -1).length;
+        applySnapshot(next);
+        if (grouped > 0) {
+          showToast(`Grouped ${plural(grouped, 'tab')} into “${name}”`, 'Undo', () => void handleUndo());
+        } else {
+          showError('Nothing was grouped. Those tabs were closed or can’t join a group.');
+        }
+      } catch (e) {
+        showError(`Couldn't group: ${errorMessage(e, 'Chrome refused the change.')}`);
+        await load();
+      }
     }
     setConfirmingGroup(null);
   };
@@ -239,8 +267,13 @@ function App() {
     setBusy(true);
     try {
       const buckets = Object.fromEntries(Object.entries(groupedTabs).map(([name, ts]) => [name, definedIds(ts)]));
-      const count = await groupManyBuckets(buckets, settings);
-      if (count > 0) showToast(`Made ${plural(count, 'group')}`, 'Undo', () => void handleUndo());
+      const { count, errors } = await groupManyBucketsDetailed(buckets, settings);
+      if (errors.length > 0) {
+        const failed = plural(errors.length, 'site');
+        showError(count > 0 ? `Made ${plural(count, 'group')}, but ${failed} couldn't be grouped.` : `Couldn't group ${failed}.`);
+      } else if (count > 0) {
+        showToast(`Made ${plural(count, 'group')}`, 'Undo', () => void handleUndo());
+      }
       await load();
     } finally {
       setBusy(false);
@@ -252,7 +285,7 @@ function App() {
     if (ids.length === 0) return;
     await closeTabs(ids);
     await bumpStats({ duplicatesClosed: ids.length });
-    await appendActivityLog(`Closed ${ids.length} duplicate tab(s)`, crypto.randomUUID());
+    await appendActivityLog(`Closed ${plural(ids.length, 'duplicate tab')}`, crypto.randomUUID());
     showToast(`Closed ${plural(ids.length, 'duplicate')}`);
     await load();
   };
@@ -286,13 +319,19 @@ function App() {
     const next = { ...settings, theme };
     setSettings(next);
     applyTheme(theme);
-    await saveSettings(next);
+    const saved = await trySaveSettings(next);
+    if (!saved.ok) {
+      setSettings(settings);
+      applyTheme(settings.theme);
+      showError(saved.error);
+    }
   };
 
   const dismissOnboarding = async () => {
     const next = { ...settings, hasSeenOnboarding: true };
     setSettings(next);
-    await saveSettings(next);
+    const saved = await trySaveSettings(next);
+    if (!saved.ok) showError(saved.error);
   };
 
   // --- existing group management -------------------------------------
@@ -319,8 +358,13 @@ function App() {
   const handleBookmarkAll = async (groupId: number) => {
     const group = existingGroups.find((g) => g.id === groupId);
     const groupTabs = tabsByGroupId.get(groupId) ?? [];
-    await bookmarkTabsAsFolder(group?.title || 'Array group', groupTabs);
-    showToast(`Bookmarked ${plural(groupTabs.length, 'tab')}`);
+    // First await in the click handler: the optional bookmarks permission prompt needs the user gesture.
+    try {
+      await bookmarkTabsAsFolder(group?.title || 'Array group', groupTabs);
+      showToast(`Bookmarked ${plural(groupTabs.length, 'tab')}`);
+    } catch (e) {
+      showError(errorMessage(e, 'Couldn’t bookmark these tabs.'));
+    }
   };
   const handleMoveToNewWindow = async (groupId: number) => {
     await moveGroupToNewWindow(groupId);
@@ -546,7 +590,7 @@ function App() {
                 <p className="mt-1 text-caption text-text-muted">
                   {query
                     ? `No site or group matches “${searchQuery.trim()}”.`
-                    : `Sites need ${plural(settings.minGroupSize, 'open tab')} before Array suggests a group.`}
+                    : `Sites need ${plural(settings.minGroupSize, 'ungrouped tab')} before Array suggests a group. Pinned tabs stay where they are.`}
                 </p>
               </div>
             )}
@@ -579,7 +623,14 @@ function App() {
       )}
 
       {toast && (
-        <Toast message={toast.message} actionLabel={toast.actionLabel} onAction={toast.onAction} onDismiss={dismissToast} />
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          durationMs={toast.tone === 'error' ? 8000 : undefined}
+          actionLabel={toast.actionLabel}
+          onAction={toast.onAction}
+          onDismiss={dismissToast}
+        />
       )}
     </div>
   );

@@ -3,7 +3,8 @@ import type { ActivityLogEntry, GroupColor, GroupingRule, SavedSession, Settings
 import { DEFAULT_SETTINGS } from '../types';
 import {
   getSettings,
-  saveSettings,
+  trySaveSettings,
+  validateSettingsSize,
   onSettingsChanged,
   exportAllData,
   importAllData,
@@ -13,7 +14,8 @@ import {
 } from '../utils/storage';
 import { sendToBackground } from '../utils/messaging';
 import { applyTheme } from '../utils/theme';
-import { restoreSession, deleteSession } from '../utils/sessions';
+import { restoreSessionDetailed, deleteSession } from '../utils/sessions';
+import { plural } from '../utils/format';
 import Segmented from '../components/Segmented/Segmented';
 import GroupSwatch from '../components/GroupSwatch/GroupSwatch';
 import {
@@ -33,7 +35,7 @@ import {
   TrashIcon,
   UploadIcon,
 } from '../components/icons/Icons';
-import { EmptyRow, Row, SettingsCard } from './ui';
+import { EmptyRow, InlineError, Row, SettingsCard } from './ui';
 
 // React Bits CountUp pulls in `motion`; load it only when Overview renders.
 const StatCount = lazy(() => import('../components/reactbits/StatCount'));
@@ -144,6 +146,10 @@ const Options = () => {
   const [importError, setImportError] = useState<string | null>(null);
   const [importDone, setImportDone] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [blocklistError, setBlocklistError] = useState<string | null>(null);
+  const [ruleError, setRuleError] = useState<string | null>(null);
+  const [restoreNotice, setRestoreNotice] = useState<{ id: string; text: string } | null>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const importRef = useRef<HTMLInputElement>(null);
 
@@ -193,11 +199,24 @@ const Options = () => {
   }, []);
 
   const update = async (patch: Partial<Settings>) => {
-    const next = { ...settingsRef.current, ...patch };
+    const prev = settingsRef.current;
+    const next = { ...prev, ...patch };
     settingsRef.current = next;
     setSettings(next);
     applyTheme(next.theme);
-    await saveSettings(next);
+    const saved = await trySaveSettings(next);
+    if (!saved.ok) {
+      // Nothing was written: put the old values back, unless a newer edit already replaced ours.
+      if (settingsRef.current === next) {
+        settingsRef.current = prev;
+        setSettings(prev);
+        applyTheme(prev.theme);
+      }
+      setSavedFlash(false);
+      setSaveError(saved.error);
+      return;
+    }
+    setSaveError(null);
     await sendToBackground({ type: 'SETTINGS_UPDATED', settings: next });
     setSavedFlash(true);
     clearTimeout(flashTimer.current);
@@ -217,7 +236,16 @@ const Options = () => {
   const addBlocklistEntry = () => {
     const value = newBlocklistEntry.trim();
     if (!value) return;
-    if (!settings.blocklist.includes(value)) set({ blocklist: [...settings.blocklist, value] });
+    if (!settings.blocklist.includes(value)) {
+      const blocklist = [...settings.blocklist, value];
+      const tooBig = validateSettingsSize({ ...settingsRef.current, blocklist });
+      if (tooBig) {
+        setBlocklistError(tooBig);
+        return;
+      }
+      set({ blocklist });
+    }
+    setBlocklistError(null);
     setNewBlocklistEntry('');
   };
 
@@ -234,7 +262,14 @@ const Options = () => {
       color: newRule.color,
       enabled: true,
     };
-    set({ rules: [...settings.rules, rule] });
+    const rules = [...settings.rules, rule];
+    const tooBig = validateSettingsSize({ ...settingsRef.current, rules });
+    if (tooBig) {
+      setRuleError(tooBig);
+      return;
+    }
+    setRuleError(null);
+    set({ rules });
     setNewRule({ pattern: '', name: '', color: newRule.color });
   };
 
@@ -277,6 +312,19 @@ const Options = () => {
       setImportError(err instanceof Error ? err.message : 'That file could not be read.');
     }
     input.value = '';
+  };
+
+  const handleRestore = async (session: SavedSession) => {
+    setRestoreNotice(null);
+    try {
+      const { failed } = await restoreSessionDetailed(session);
+      if (failed.length > 0) {
+        const text = `${plural(failed.length, 'tab')} couldn't be reopened`;
+        setRestoreNotice({ id: session.id, text: failed.length === session.tabs.length ? `None of the ${plural(failed.length, 'tab')} could be reopened` : text });
+      }
+    } catch (e) {
+      setRestoreNotice({ id: session.id, text: e instanceof Error ? e.message : 'The session could not be restored.' });
+    }
   };
 
   const handleDeleteSession = async (id: string) => {
@@ -416,7 +464,10 @@ const Options = () => {
                   className="field field-sm font-mono"
                   placeholder="*.atlassian.net"
                   value={newRule.pattern}
-                  onChange={(e) => setNewRule({ ...newRule, pattern: e.target.value })}
+                  onChange={(e) => {
+                  setRuleError(null);
+                  setNewRule({ ...newRule, pattern: e.target.value });
+                }}
                 />
               </label>
               <span className="flex h-9 items-center text-icon-inactive max-[560px]:hidden">
@@ -428,7 +479,10 @@ const Options = () => {
                   className="field field-sm"
                   placeholder="Work"
                   value={newRule.name}
-                  onChange={(e) => setNewRule({ ...newRule, name: e.target.value })}
+                  onChange={(e) => {
+                  setRuleError(null);
+                  setNewRule({ ...newRule, name: e.target.value });
+                }}
                 />
               </label>
             </div>
@@ -463,6 +517,7 @@ const Options = () => {
                 Add rule
               </button>
             </div>
+            {ruleError && <InlineError>{ruleError}</InlineError>}
           </form>
         </SettingsCard>
 
@@ -520,15 +575,23 @@ const Options = () => {
             className="field field-sm flex-1 font-mono"
             placeholder="*.bank.com"
             value={newBlocklistEntry}
-            onChange={(e) => setNewBlocklistEntry(e.target.value)}
+            onChange={(e) => {
+              setBlocklistError(null);
+              setNewBlocklistEntry(e.target.value);
+            }}
             aria-label="Site to block"
+            aria-invalid={blocklistError ? true : undefined}
           />
           <button type="submit" className="btn-ghost" disabled={!newBlocklistEntry.trim()}>
             <PlusIcon size={14} />
             Add
           </button>
         </form>
-        <p className="-mt-2 pb-4 text-caption text-text-muted">Hostnames or patterns. A * matches any subdomain.</p>
+        {blocklistError ? (
+          <InlineError className="-mt-2 pb-4">{blocklistError}</InlineError>
+        ) : (
+          <p className="-mt-2 pb-4 text-caption text-text-muted">Hostnames or patterns. A * matches any subdomain.</p>
+        )}
         {settings.blocklist.length > 0 ? (
           <ul className="divide-y divide-border-subtle border-t border-border-subtle">
             {settings.blocklist.map((entry) => (
@@ -567,12 +630,13 @@ const Options = () => {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-value text-text-primary">{session.name}</p>
                     <p className="truncate text-caption text-text-muted">
-                      {session.tabs.length} tabs
-                      {groupNames.length > 0 ? ` in ${groupNames.length} ${groupNames.length === 1 ? 'group' : 'groups'}` : ''} ·{' '}
+                      {plural(session.tabs.length, 'tab')}
+                      {groupNames.length > 0 ? ` in ${plural(groupNames.length, 'group')}` : ''} ·{' '}
                       {formatWhen(session.createdAt)}
                     </p>
+                    {restoreNotice?.id === session.id && <InlineError>{restoreNotice.text}</InlineError>}
                   </div>
-                  <button type="button" className="btn-ghost btn-sm" onClick={() => void restoreSession(session)}>
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => void handleRestore(session)}>
                     <RestoreIcon size={14} />
                     Restore
                   </button>
@@ -703,9 +767,10 @@ const Options = () => {
             <p className="mt-2 text-body text-text-muted">
               {current.intro}{' '}
               <span aria-live="polite" className="text-text-secondary">
-                {savedFlash ? 'Saved.' : ''}
+                {savedFlash && !saveError ? 'Saved.' : ''}
               </span>
             </p>
+            {saveError && <InlineError className="mt-2">Not saved. {saveError}</InlineError>}
           </header>
           {loaded ? sectionBody[section]() : <p className="text-body text-text-muted">Loading your settings…</p>}
           {loaded && ['general', 'automation', 'rules', 'blocklist'].includes(section) && (
