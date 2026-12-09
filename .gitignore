@@ -21,3 +21,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Build output and env
+dist
+build
+out
+release
+*.zip
+.env
+.env.*
+!.env.example
