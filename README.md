@@ -17,7 +17,7 @@ A Chrome extension that groups your open tabs by site, by category or by rules y
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/style-Tailwind_4-1d1d1f?style=flat-square" />
 </p>
 
-**[Website](https://ybz-array.vercel.app)** · [Highlights](#highlights) · [Features](#features) · [See it in action](#see-it-in-action) · [Install](#install) · [Privacy](#privacy) · [Development](#development) · [Architecture](#architecture) · [Tech stack](#tech-stack)
+**[Website](https://array.benzriouil.com)** · [Highlights](#highlights) · [Features](#features) · [See it in action](#see-it-in-action) · [Install](#install) · [Privacy](#privacy) · [Development](#development) · [Architecture](#architecture) · [Tech stack](#tech-stack)
 
 <br />
 
@@ -200,7 +200,7 @@ Change them at `chrome://extensions/shortcuts`.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and choose the unzipped folder.
 
-Array's icon appears in the toolbar (pin it from the puzzle-piece menu). Or get it from the website: **[ybz-array.vercel.app](https://ybz-array.vercel.app)**.
+Array's icon appears in the toolbar (pin it from the puzzle-piece menu). Or get it from the website: **[array.benzriouil.com](https://array.benzriouil.com)**.
 
 Requires Chrome 111 or later (or a browser built on it).
 
@@ -326,12 +326,12 @@ No open-source license has been chosen. **All rights reserved.** © Yassine Ben 
 
 ## Author
 
-Made by **Yassine Ben Zriouil**: [ybz.vercel.app](https://ybz.vercel.app) · [GitHub @YassineBenZriouil](https://github.com/YassineBenZriouil)
+Made by **Yassine Ben Zriouil**: [yassine.benzriouil.com](https://yassine.benzriouil.com) · [GitHub @YassineBenZriouil](https://github.com/YassineBenZriouil)
 
 <br />
 
 ---
 
 <div align="center">
-  <sub>Made with care by <a href="https://ybz.vercel.app">YBZ</a>.</sub>
+  <sub>Made with care by <a href="https://yassine.benzriouil.com">YBZ</a>.</sub>
 </div>

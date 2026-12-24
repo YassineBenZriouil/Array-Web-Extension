@@ -725,7 +725,7 @@ const Options = () => {
           })}
         </nav>
         <a
-          href="https://ybz.vercel.app"
+          href="https://yassine.benzriouil.com"
           target="_blank"
           rel="noreferrer"
           className="mt-auto px-3 text-caption text-text-muted transition-colors duration-150 hover:text-text-primary"
